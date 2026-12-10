@@ -1,0 +1,9 @@
+work/
+*.ipa
+TikTokNoBuy.dylib
+packages/
+.theos/
+build/
+.DS_Store
+*.log
+analysis/ipa-size.txt

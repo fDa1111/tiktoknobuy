@@ -1,0 +1,35 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  dylib:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build TikTokNoBuy.dylib
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          echo "SDK=$SDK"
+          xcrun --sdk iphoneos clang \
+            -isysroot "$SDK" \
+            -arch arm64 -arch arm64e \
+            -miphoneos-version-min=15.0 \
+            -fobjc-arc -O2 -Wall -Wno-unused-function \
+            -dynamiclib \
+            -framework Foundation -framework UIKit \
+            -o TikTokNoBuy.dylib Tweak.m
+          file TikTokNoBuy.dylib
+          lipo -info TikTokNoBuy.dylib
+          ls -l TikTokNoBuy.dylib
+
+      - name: Upload dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: TikTokNoBuy-dylib
+          path: TikTokNoBuy.dylib
