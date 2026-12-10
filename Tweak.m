@@ -79,7 +79,6 @@ static BOOL TNBIsShopController(UIViewController *controller) {
         UITabBarItem *item = controller.tabBarItem;
         if (item.title.length) [candidates addObject:item.title];
         if (item.accessibilityLabel.length) [candidates addObject:item.accessibilityLabel];
-        if (item.label.length) [candidates addObject:item.label];
     }
     for (NSString *text in candidates) {
         if (TNBStringLooksLikeShop(text)) {
