@@ -6,36 +6,60 @@ on:
   workflow_dispatch:
 
 jobs:
-  dylib:
-    runs-on: macos-15
+  dylib-linux:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Toolchain info
+      - name: Install toolchain
         run: |
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-path
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld xz-utils
+          clang --version
+          ld64.lld --version
 
-      - name: Build TikTokNoBuy.dylib
+      - name: Fetch iOS SDK (theos/sdks, sparse)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git /tmp/sdks
+          cd /tmp/sdks
+          git sparse-checkout set iPhoneOS15.6.sdk
+          du -sh iPhoneOS15.6.sdk
+          ls iPhoneOS15.6.sdk | head
+
+      - name: Build dylib
         run: |
           set -euo pipefail
-          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          xcrun --sdk iphoneos clang \
-            -isysroot "$SDK" \
-            -arch arm64 \
-            -miphoneos-version-min=15.0 \
+          SDK=/tmp/sdks/iPhoneOS15.6.sdk
+          clang -target arm64-apple-ios15.0 -isysroot "$SDK" \
             -fobjc-arc -O2 -Wall -Wno-unused-function -Wno-deprecated-declarations \
-            -dynamiclib \
-            -framework Foundation -framework UIKit \
-            -o TikTokNoBuy.dylib Tweak.m
-          echo "--- file ---"
+            -c Tweak.m -o Tweak.o
+          ld64.lld -dylib -arch arm64 -platform_version ios 15.0 15.6 \
+            -undefined dynamic_lookup \
+            -install_name "@rpath/TikTokNoBuy.dylib" \
+            -o TikTokNoBuy.dylib Tweak.o
           file TikTokNoBuy.dylib
-          lipo -info TikTokNoBuy.dylib
-          otool -l TikTokNoBuy.dylib | grep -A2 LC_BUILD_VERSION || true
           ls -l TikTokNoBuy.dylib
 
       - name: Upload dylib
         uses: actions/upload-artifact@v4
         with:
-          name: TikTokNoBuy-dylib
+          name: TikTokNoBuy-dylib-linux
+          path: TikTokNoBuy.dylib
+
+  dylib-macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build dylib
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang -isysroot "$SDK" -arch arm64 \
+            -miphoneos-version-min=15.0 -fobjc-arc -O2 -Wall -Wno-unused-function -Wno-deprecated-declarations \
+            -dynamiclib -framework Foundation -framework UIKit -o TikTokNoBuy.dylib Tweak.m
+          file TikTokNoBuy.dylib
+      - name: Upload dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: TikTokNoBuy-dylib-macos
           path: TikTokNoBuy.dylib
