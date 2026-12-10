@@ -12,9 +12,17 @@
 | Этап | Статус |
 |---|---|
 | Разбор оригинального IPA (структура, JIREX-репак, найденные компоненты) | ✅ `analysis/REPORT.md` |
-| Каркас проекта + CI-сборка `.dylib` (arm64 + arm64e) | ✅ `.github/workflows/build.yml` |
-| Проверка инъекции на реальном iPhone (алерт + лог) | ⏳ нужен девайс |
-| Фичи — см. план | ⏳ `docs/ROADMAP.md` |
+| Каркас проекта + CI-сборка `.dylib` (Linux clang + ld64.lld и macOS) | ✅ `.github/workflows/build.yml` |
+| Сборка готового IPA: сток TikTok 48.0.0 + наш dylib, без RXTikTok/FLEX/JIREX | ✅ `dist/TikTok-48.0.0-TikTokNoBuy.ipa` (SHA-256 `7c6922a5…1bee64`) |
+| Первая фича: скрытие вкладки Shop + алерт/лог проверки инъекции | ✅ v0.1.0 |
+| Проверка инъекции на реальном iPhone | ⏳ нужен девайс |
+| Остальные фичи | ⏳ `docs/ROADMAP.md` |
+
+## Файлы
+
+* `dist/TikTok-48.0.0-TikTokNoBuy.ipa` — неподписанный IPA (514.8 МБ): TikTok 48.0.0 (480032)
+  без RXTikTok/FLEX/JIREX + `TikTokNoBuy.dylib`. Подписать своим сертификатом — см. `docs/INSTALL.md`.
+* `tools/pack_ipa.py` — сборщик IPA: чистит репак, патчит load commands, вкладывает dylib.
 
 ## Как это устроено
 
