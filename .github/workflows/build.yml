@@ -7,25 +7,31 @@ on:
 
 jobs:
   dylib:
-    runs-on: macos-13
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+
+      - name: Toolchain info
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
 
       - name: Build TikTokNoBuy.dylib
         run: |
           set -euo pipefail
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          echo "SDK=$SDK"
           xcrun --sdk iphoneos clang \
             -isysroot "$SDK" \
-            -arch arm64 -arch arm64e \
+            -arch arm64 \
             -miphoneos-version-min=15.0 \
-            -fobjc-arc -O2 -Wall -Wno-unused-function \
+            -fobjc-arc -O2 -Wall -Wno-unused-function -Wno-deprecated-declarations \
             -dynamiclib \
             -framework Foundation -framework UIKit \
             -o TikTokNoBuy.dylib Tweak.m
+          echo "--- file ---"
           file TikTokNoBuy.dylib
           lipo -info TikTokNoBuy.dylib
+          otool -l TikTokNoBuy.dylib | grep -A2 LC_BUILD_VERSION || true
           ls -l TikTokNoBuy.dylib
 
       - name: Upload dylib
